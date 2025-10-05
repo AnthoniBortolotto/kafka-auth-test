@@ -1,73 +1,190 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="200" alt="Nest Logo" /></a>
-</p>
+# Kafka Auth Microservice
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A NestJS-based microservice that demonstrates Kafka integration for user authentication and lookup functionality. This project serves as a learning exercise to understand how to build microservices with Apache Kafka using NestJS.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## 🚀 Features
 
-## Description
+- **Kafka Integration**: Uses Kafka as the message transport layer
+- **Microservice Architecture**: Built with NestJS microservices
+- **User Lookup Service**: Provides user authentication/lookup functionality
+- **TypeScript**: Fully typed with TypeScript for better development experience
+- **Message Patterns**: Implements Kafka message patterns for communication
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## 📋 Prerequisites
 
-## Installation
+Before running this project, make sure you have the following installed:
 
+- [Node.js](https://nodejs.org/) (v18 or higher)
+- [pnpm](https://pnpm.io/) (or npm/yarn)
+- [Apache Kafka](https://kafka.apache.org/) (running on localhost:9092)
+- [Docker](https://www.docker.com/) (optional, for running Kafka)
+
+## 🛠️ Installation
+
+1. Clone the repository:
 ```bash
-$ pnpm install
+git clone <repository-url>
+cd auth
 ```
 
-## Running the app
-
+2. Install dependencies:
 ```bash
-# development
-$ pnpm run start
-
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
+pnpm install
 ```
 
-## Test
+## 🏃‍♂️ Running the Application
 
+### Option 1: Using Docker (Recommended)
+
+1. Start Kafka using Docker Compose:
 ```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
+# Create a docker-compose.yml file with Kafka and Zookeeper
+docker-compose up -d
 ```
 
-## Support
+2. Run the microservice:
+```bash
+# Development mode
+pnpm run start:dev
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+# Production mode
+pnpm run build
+pnpm run start:prod
+```
 
-## Stay in touch
+### Option 2: Local Kafka Installation
 
-- Author - [Kamil Myśliwiec](https://kamilmysliwiec.com)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+1. Start Kafka locally (make sure it's running on localhost:9092)
 
-## License
+2. Run the microservice:
+```bash
+pnpm run start:dev
+```
 
-Nest is [MIT licensed](LICENSE).
+## 📡 Kafka Configuration
+
+The microservice is configured to connect to Kafka with the following settings:
+
+- **Broker**: `localhost:9092`
+- **Consumer Group**: `auth-consumer`
+- **Message Pattern**: `get_user`
+
+## 🔧 API Usage
+
+### Message Pattern: `get_user`
+
+Send a message to the `get_user` pattern with the following payload:
+
+```json
+{
+  "userId": "123"
+}
+```
+
+**Response**: Returns the user ID or "User not found" if the user doesn't exist.
+
+### Example with Kafka Producer
+
+```javascript
+const { Kafka } = require('kafkajs');
+
+const kafka = new Kafka({
+  clientId: 'auth-producer',
+  brokers: ['localhost:9092'],
+});
+
+const producer = kafka.producer();
+
+async function sendGetUserRequest() {
+  await producer.connect();
+  
+  await producer.send({
+    topic: 'get_user',
+    messages: [{
+      key: 'user-request',
+      value: JSON.stringify({ userId: '123' }),
+    }],
+  });
+  
+  await producer.disconnect();
+}
+```
+
+## 🏗️ Project Structure
+
+```
+src/
+├── app.controller.ts      # Main controller handling Kafka messages
+├── app.service.ts         # Business logic for user operations
+├── app.module.ts          # Application module configuration
+├── main.ts               # Application bootstrap
+└── dtos/
+    └── get-user-request.dto.ts  # Data transfer object for user requests
+```
+
+## 🧪 Testing
+
+Run the test suite:
+
+```bash
+# Unit tests
+pnpm run test
+
+# E2E tests
+pnpm run test:e2e
+
+# Test coverage
+pnpm run test:cov
+```
+
+## 📝 Available Scripts
+
+- `pnpm run build` - Build the application
+- `pnpm run start` - Start the application
+- `pnpm run start:dev` - Start in development mode with hot reload
+- `pnpm run start:debug` - Start in debug mode
+- `pnpm run start:prod` - Start in production mode
+- `pnpm run lint` - Run ESLint
+- `pnpm run format` - Format code with Prettier
+- `pnpm run test` - Run unit tests
+- `pnpm run test:e2e` - Run end-to-end tests
+
+## 🔍 Key Learning Points
+
+This project demonstrates:
+
+1. **Kafka Integration**: How to integrate Apache Kafka with NestJS microservices
+2. **Message Patterns**: Using `@MessagePattern` decorator for handling Kafka messages
+3. **Microservice Architecture**: Building scalable microservices with NestJS
+4. **TypeScript DTOs**: Using Data Transfer Objects for type safety
+5. **Consumer Groups**: Kafka consumer group configuration for message processing
+
+## 🐛 Troubleshooting
+
+### Common Issues
+
+1. **Kafka Connection Failed**: Ensure Kafka is running on localhost:9092
+2. **Consumer Group Issues**: Check if the consumer group is properly configured
+3. **Message Not Received**: Verify the message pattern matches exactly
+
+### Debug Mode
+
+Run the application in debug mode to see detailed logs:
+
+```bash
+pnpm run start:debug
+```
+
+## 📚 Additional Resources
+
+- [NestJS Microservices Documentation](https://docs.nestjs.com/microservices/basics)
+- [KafkaJS Documentation](https://kafka.js.org/)
+- [Apache Kafka Documentation](https://kafka.apache.org/documentation/)
+
+## 🤝 Contributing
+
+This is a learning project. Feel free to experiment and modify the code to understand different Kafka concepts!
+
+## 📄 License
+
+This project is for educational purposes.
